@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { desc, eq, inArray } from "drizzle-orm";
-import { db } from "@/server/db/index";
+import { db, addAudit } from "@/server/db/index";
 import {
   journalEntries,
   journalLines,
@@ -15,8 +15,20 @@ import { authHandler, err, type Ctx } from "@/server/db/api-utils";
 // GET /api/data/export?type=journal|budget
 // Returns flat rows (one row per line) ready to be written to an .xlsx by the
 // client. Journal rows are round-trip compatible with the import template.
-async function GET({ request }: { request: Request }, _ctx: Ctx) {
+async function GET({ request }: { request: Request }, ctx: Ctx) {
   const type = new URL(request.url).searchParams.get("type") || "journal";
+  // Bulk data leaving the system is worth a trace (daily security report).
+  if (type === "journal" || type === "budget") {
+    await addAudit({
+      action: "export",
+      entityType: type === "journal" ? "journal_entry" : "budget",
+      entityId: type,
+      description: type === "journal" ? "تصدير قيود اليومية" : "تصدير الموازنات",
+      userId: ctx.user.id,
+      userName: ctx.user.name,
+      ip: ctx.ip,
+    });
+  }
 
   const accs = await db.select().from(accounts);
   const accMap = new Map(accs.map((a) => [a.id, a]));

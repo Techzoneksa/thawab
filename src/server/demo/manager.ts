@@ -120,12 +120,34 @@ function ready(): Promise<void> {
         ip         text NOT NULL DEFAULT '',
         created_at timestamptz NOT NULL DEFAULT now(),
         last_seen  timestamptz NOT NULL DEFAULT now()
-      )`.then(() => undefined);
+      )`
+      .then(
+        () => admin()`
+          CREATE TABLE IF NOT EXISTS demo_stats (
+            day          date PRIMARY KEY,
+            started      int NOT NULL DEFAULT 0,
+            rate_limited int NOT NULL DEFAULT 0,
+            full_refused int NOT NULL DEFAULT 0
+          )`,
+      )
+      .then(() => undefined);
     _ready.catch(() => {
       _ready = null;
     });
   }
   return _ready;
+}
+
+/** Daily counters for the security report (best effort, never throws). */
+async function bump(col: "started" | "rate_limited" | "full_refused") {
+  try {
+    await admin().unsafe(
+      `INSERT INTO demo_stats (day, ${col}) VALUES (current_date, 1)
+       ON CONFLICT (day) DO UPDATE SET ${col} = demo_stats.${col} + 1`,
+    );
+  } catch {
+    /* stats are informational only */
+  }
 }
 
 // ---------------------------------------------------------------- lifecycle
@@ -163,8 +185,14 @@ export async function startDemo(ip: string): Promise<string> {
   await ready();
   startSweeper();
   const [{ c }] = await admin()<{ c: number }[]>`SELECT count(*)::int AS c FROM demo_sessions`;
-  if (c >= demoConfig.maxActive) throw new DemoError("FULL", "demo full");
-  if (rateLimited(ip)) throw new DemoError("RATE_LIMITED", "too many");
+  if (c >= demoConfig.maxActive) {
+    await bump("full_refused");
+    throw new DemoError("FULL", "demo full");
+  }
+  if (rateLimited(ip)) {
+    await bump("rate_limited");
+    throw new DemoError("RATE_LIMITED", "too many");
+  }
 
   const sid = randomBytes(12).toString("hex");
   const name = dbNameFor(sid);
@@ -180,6 +208,7 @@ export async function startDemo(ip: string): Promise<string> {
     console.error("[demo] create failed:", e instanceof Error ? e.message : e);
     throw new DemoError("FAILED", "create failed");
   }
+  await bump("started");
   console.log(`[demo] started ${name}`);
   return sid;
 }
