@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>انتقلت المنصة إلى عنوان جديد</title>
+<style>
+  :root { --bg:#f4f6f5; --card:#fff; --ink:#1d2b26; --muted:#5d6b66; --brand:#0f6b4f; --brand-ink:#fff; --line:#e2e8e5; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#111614; --card:#1a211e; --ink:#e8efec; --muted:#9aa8a2; --brand:#2fa57c; --line:#2a3430; } }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:16px;
+         background:var(--bg); color:var(--ink); font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic",Arial,sans-serif; line-height:1.8; }
+  .card { width:100%; max-width:520px; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:32px 24px; text-align:center; }
+  .icon { width:56px; height:56px; margin:0 auto 12px; border-radius:50%; background:var(--brand); color:var(--brand-ink);
+          display:flex; align-items:center; justify-content:center; font-size:28px; transform:scaleX(-1); }
+  h1 { font-size:1.5rem; margin:0 0 8px; }
+  p { margin:0 0 12px; color:var(--muted); }
+  .url { display:inline-block; direction:ltr; font-weight:700; color:var(--ink); background:var(--bg); border:1px solid var(--line);
+         border-radius:8px; padding:4px 12px; margin:4px 0 16px; }
+  .btn { display:block; width:100%; padding:14px; border-radius:10px; background:var(--brand); color:var(--brand-ink);
+         font-size:1.1rem; font-weight:700; text-decoration:none; margin:8px 0 20px; }
+  .btn:hover { filter:brightness(1.08); }
+  .note { font-size:.95rem; }
+  .support { border-top:1px solid var(--line); padding-top:16px; margin-top:4px; font-size:.95rem; color:var(--muted); }
+  .support a { color:var(--brand); font-weight:700; text-decoration:none; }
+  .phone { direction:ltr; unicode-bidi:embed; }
+</style>
+</head>
+<body>
+  <main class="card">
+    <div class="icon" aria-hidden="true">&#10140;</div>
+    <h1>تم تحويل المنصة إلى عنوان جديد</h1>
+    <p>انتقلت المنصة إلى العنوان التالي:</p>
+    <div class="url">nsba.jaadpro.com</div>
+    <p class="note">ادخل بنفس البريد الإلكتروني وكلمة المرور، وجميع بياناتك كما هي.<br>ننصح بتحديث الرابط المحفوظ في المفضلة.</p>
+    <a id="go" class="btn" href="https://nsba.jaadpro.com/">الاستمرار إلى المنصة</a>
+    <div class="support">
+      إذا واجهتك أي مشكلة تواصل مع الدعم:<br>
+      <a class="phone" href="tel:+966553136586">0553136586</a>
+      &nbsp;·&nbsp;
+      <a href="https://wa.me/966553136586" target="_blank" rel="noopener">واتساب</a>
+    </div>
+  </main>
+<script>
+  // Keep the page the user was on (e.g. /finance/journal) when continuing.
+  var p = location.pathname + location.search;
+  if (p && p !== "/" && p.charAt(0) === "/") document.getElementById("go").href = "https://nsba.jaadpro.com" + p;
+</script>
+</body>
+</html>
