@@ -305,13 +305,45 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
   );
 }
 
+/** True on the public demo host (thawabdemo.*). Client-only, hydration-safe. */
+function useIsDemoHost(): boolean {
+  const [demo, setDemo] = useState(false);
+  useEffect(() => {
+    setDemo(window.location.hostname.split(".")[0] === "thawabdemo");
+  }, []);
+  return demo;
+}
+
+/** Thin bar on the public demo: fictional data, wiped on exit, + exit button. */
+function DemoBanner() {
+  const demo = useIsDemoHost();
+  if (!demo) return null;
+  return (
+    <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-[#0b1f3a] text-white px-3 py-2 text-xs sm:text-sm text-center">
+      <span>
+        أنت في <b>النسخة التجريبية</b> — البيانات وهمية، وتُحذف كل إضافاتك تلقائيًا عند الخروج.
+      </span>
+      <form method="post" action="/__demo/end">
+        <button
+          type="submit"
+          className="rounded-md bg-[#1d6fe0] hover:bg-[#1559b8] px-3 py-1 font-bold text-white"
+        >
+          إنهاء التجربة
+        </button>
+      </form>
+    </div>
+  );
+}
+
 function UserProfile() {
   const { user, isLoading, logout } = useAuth();
   const router = useRouter();
 
   const handleLogout = async () => {
     await logout();
-    window.location.href = "/login";
+    // On the public demo, signing out deletes the sandbox → back to its landing.
+    window.location.href =
+      window.location.hostname.split(".")[0] === "thawabdemo" ? "/?ended=1" : "/login";
   };
 
   const initials = user?.name ? user.name[0] : "؟";
@@ -717,6 +749,7 @@ export function AppShell({
     <div className="min-h-[100dvh] flex w-full max-w-full bg-background mobile-container" dir="rtl">
       <Sidebar open={open} onClose={() => setOpen(false)} />
       <div className="flex-1 flex flex-col min-w-0 max-w-full pb-[calc(4rem+env(safe-area-inset-bottom,0px))] lg:pb-0 overflow-x-clip">
+        <DemoBanner />
         <Topbar onMenu={() => setOpen(true)} aiOpen={aiOpen} setAiOpen={setAiOpen} />
         {(title || breadcrumb || actions) && (
           <div className="border-b bg-surface px-3 sm:px-4 lg:px-8 py-3 lg:py-4">

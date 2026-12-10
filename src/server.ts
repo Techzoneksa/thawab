@@ -4,6 +4,8 @@ import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 import { runWithTenant } from "./server/db/tenant-context";
 import { resolveTenantByHost } from "./server/db/tenant-registry";
+import type { TenantContext } from "./server/db/tenant-context";
+import { isDemoHost } from "./server/demo/manager";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -41,22 +43,33 @@ async function normalizeCatastrophicSsrResponse(response: Response): Promise<Res
 
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
+    const host = request.headers.get("host") ?? "";
+    const serve = (tenant: TenantContext | null) =>
+      runWithTenant(tenant, async () => {
+        try {
+          const handler = await getServerEntry();
+          const response = await handler.fetch(request, env, ctx);
+          return await normalizeCatastrophicSsrResponse(response);
+        } catch (error) {
+          console.error(error);
+          return new Response(renderErrorPage(), {
+            status: 500,
+            headers: { "content-type": "text/html; charset=utf-8" },
+          });
+        }
+      });
+
+    // Public demo host: every visitor gets a private throw-away database (see
+    // src/server/demo). Checked FIRST so the demo can never resolve to a real
+    // association's database, whatever the tenant registry contains.
+    if (isDemoHost(host)) {
+      const { handleDemoRequest } = await import("./server/demo/handle");
+      return handleDemoRequest(request, serve);
+    }
+
     // Bind the request to its tenant (by Host subdomain) for the whole async
     // call tree, so `db` resolves that tenant's database. Returns null in
     // single-tenant deployments → the default DATABASE_URL is used, unchanged.
-    const tenant = resolveTenantByHost(request.headers.get("host") ?? "");
-    return runWithTenant(tenant, async () => {
-      try {
-        const handler = await getServerEntry();
-        const response = await handler.fetch(request, env, ctx);
-        return await normalizeCatastrophicSsrResponse(response);
-      } catch (error) {
-        console.error(error);
-        return new Response(renderErrorPage(), {
-          status: 500,
-          headers: { "content-type": "text/html; charset=utf-8" },
-        });
-      }
-    });
+    return serve(resolveTenantByHost(host));
   },
 };

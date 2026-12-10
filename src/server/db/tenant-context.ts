@@ -20,6 +20,13 @@ export interface TenantContext {
   host: string;
   /** The tenant's PostgreSQL connection string. Never logged. */
   databaseUrl: string;
+  /**
+   * Public demo sandbox (thawabdemo.*): a throw-away per-visitor database.
+   * Outbound side effects (email, backup files) are disabled for it.
+   */
+  demo?: boolean;
+  /** Per-tenant pool size override (demo sandboxes use a tiny pool). */
+  poolMax?: number;
 }
 
 const storage = new AsyncLocalStorage<TenantContext>();

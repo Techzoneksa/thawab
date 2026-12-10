@@ -74,10 +74,10 @@ export function getDb(): PostgresJsDatabase<typeof schema> {
  */
 const _tenantPools = new Map<string, PostgresJsDatabase<typeof schema>>();
 
-function tenantDbFor(databaseUrl: string): PostgresJsDatabase<typeof schema> {
+function tenantDbFor(databaseUrl: string, max = 5): PostgresJsDatabase<typeof schema> {
   let d = _tenantPools.get(databaseUrl);
   if (!d) {
-    d = drizzle(postgres(databaseUrl, poolOptions(5)), { schema });
+    d = drizzle(postgres(databaseUrl, poolOptions(max)), { schema });
     _tenantPools.set(databaseUrl, d);
   }
   return d;
@@ -89,7 +89,7 @@ function tenantDbFor(databaseUrl: string): PostgresJsDatabase<typeof schema> {
  */
 function activeDb(): PostgresJsDatabase<typeof schema> {
   const tenant = getCurrentTenant();
-  return tenant?.databaseUrl ? tenantDbFor(tenant.databaseUrl) : getDb();
+  return tenant?.databaseUrl ? tenantDbFor(tenant.databaseUrl, tenant.poolMax) : getDb();
 }
 
 /**
@@ -133,6 +133,18 @@ export async function diagnose() {
     info.error = e instanceof Error ? e.message : String(e);
   }
   return info;
+}
+
+/**
+ * Close (and forget) ONE tenant pool — used before a demo sandbox database is
+ * dropped, so no connection of ours keeps it alive. No-op when not open.
+ */
+export async function closeTenantPool(databaseUrl: string): Promise<void> {
+  const d = _tenantPools.get(databaseUrl);
+  if (!d) return;
+  _tenantPools.delete(databaseUrl);
+  const raw = (d as unknown as { $client?: { end?: (o?: unknown) => Promise<void> } }).$client;
+  if (raw?.end) await raw.end({ timeout: 5 }).catch(() => {});
 }
 
 export async function closeDb() {

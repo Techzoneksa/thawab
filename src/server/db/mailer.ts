@@ -74,6 +74,8 @@ export async function sendMail(opts: {
   html: string;
   text?: string;
 }): Promise<MailResult> {
+  // Public demo sandboxes never send real email (no spam relay via the demo).
+  if (getCurrentTenant()?.demo) return { sent: false, reason: "not_configured" };
   const tx = transport();
   if (!tx) return { sent: false, reason: "not_configured" };
   try {

@@ -17,6 +17,9 @@ fi
 
 npm run build
 node_modules/.bin/tsx scripts/migrate-tenants.ts
+# Public demo template (thawabdemo.*). A failure here must not block the real
+# associations' deploy — the demo then just shows "unavailable".
+node_modules/.bin/tsx scripts/demo-template.ts || echo "WARN: demo template rebuild failed"
 
 # Re-read the ecosystem file so env (incl. the tenant registry) is current.
 pm2 restart ecosystem.config.cjs --update-env
